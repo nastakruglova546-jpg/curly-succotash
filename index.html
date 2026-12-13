@@ -1,4 +1,4 @@
-<!doctype html>
+
 <html lang="ru">
 <head>
   <meta charset="utf-8" />
@@ -506,3 +506,511 @@ requestAnimationFrame(loop);
 </script>
 </body>
 </html>
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Ёлочный домик</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #1e2433; font-family: system-ui, -apple-system, sans-serif; color: #fff; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .hud { position: fixed; top: 8px; left: 8px; right: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; pointer-events: none; z-index: 10; }
+    .group { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; pointer-events: auto; }
+    .pill, button { background: rgba(24, 30, 46, 0.88); color: #fff; border: 1px solid rgba(255,255,255,0.22); border-radius: 12px; padding: 6px 9px; font-size: 13px; font-weight: 600; }
+    button:active { transform: scale(0.95); background: rgba(74, 98, 150, 0.95); }
+    .controls { position: fixed; left: 10px; bottom: 10px; display: grid; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(2, 52px); gap: 6px; z-index: 12; }
+    .controls button { font-size: 20px; padding: 0; border-radius: 14px; }
+    .actions { position: fixed; right: 10px; bottom: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; z-index: 12; }
+    .row { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+    .panel { position: fixed; inset: 54px 10px auto 10px; max-width: 390px; margin: 0 auto; background: rgba(22, 27, 42, 0.96); border: 1px solid rgba(255,255,255,0.25); border-radius: 16px; padding: 12px; z-index: 25; display: none; }
+    .panel.open { display: block; }
+    .panel h3 { margin: 0 0 8px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+    .shop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .shop-item { text-align: left; display: flex; justify-content: space-between; align-items: center; padding: 8px; }
+    .chat-box { position: fixed; left: 10px; bottom: 128px; width: min(290px, calc(100vw - 20px)); background: rgba(20, 25, 38, 0.9); border: 1px solid rgba(255,255,255,0.22); border-radius: 14px; padding: 8px; z-index: 15; display: flex; flex-direction: column; gap: 6px; }
+    .chat-box.min { width: auto; }
+    .chat-box.min .chat-log, .chat-box.min .chat-form { display: none; }
+    .chat-log { max-height: 105px; overflow-y: auto; font-size: 12px; display: flex; flex-direction: column; gap: 3px; }
+    .chat-form { display: flex; gap: 4px; }
+    .chat-form input { flex: 1; min-width: 0; border-radius: 10px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; font-size: 13px; user-select: text; }
+    .room-row { display: flex; gap: 6px; margin-top: 6px; }
+    .room-row input { flex: 1; border-radius: 10px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.1); color: #fff; padding: 6px; user-select: text; }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div class="hud">
+    <div class="group">
+      <span class="pill" id="lvlBadge">Ур. 1</span>
+      <span class="pill" id="ornBadge">🎄 0/5</span>
+      <span class="pill" id="coinBadge">🪙 0</span>
+      <span class="pill" id="roomBadge">Комната: elka</span>
+    </div>
+    <div class="group">
+      <button id="musicBtn">🔇 Музыка</button>
+      <button id="shopBtn">👗 Скины</button>
+      <button id="duoBtn">👥 1 игрок</button>
+      <button id="roomBtn">🚪 Комната</button>
+    </div>
+  </div>
+  <div class="chat-box" id="chatBox">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+      <button id="whoBtn" style="padding:3px 7px;font-size:11px;">Пишет: Игрок 1</button>
+      <button id="chatToggle" style="padding:3px 7px;font-size:11px;">Чат ▾</button>
+    </div>
+    <div class="chat-log" id="chatLog"></div>
+    <form class="chat-form" id="chatForm">
+      <input id="chatInput" type="text" placeholder="Напиши сообщение..." maxlength="120" />
+      <button type="submit">➤</button>
+    </form>
+  </div>
+  <div class="controls">
+    <div></div>
+    <button data-key="up">⬆️</button>
+    <div></div>
+    <button data-key="left">⬅️</button>
+    <button data-key="down">⬇️</button>
+    <button data-key="right">➡️</button>
+  </div>
+  <div class="actions">
+    <div class="row">
+      <button data-emote="wave">👋 Привет</button>
+      <button data-emote="dance">💃 Танец</button>
+      <button data-emote="sad">😢 Грусть</button>
+      <button data-emote="happy">😄 Радость</button>
+    </div>
+    <div class="row">
+      <button id="actBtn" style="background:#d94848;padding:10px 14px;font-size:14px;">✨ Взять / Повесить</button>
+    </div>
+  </div>
+  <div class="panel" id="shopPanel">
+    <h3>Гардероб (1 монета за уровень) <button id="closeShop">✕</button></h3>
+    <div class="shop-grid" id="shopGrid"></div>
+  </div>
+  <div class="panel" id="roomPanel">
+    <h3>Онлайн-комната для сестры <button id="closeRoom">✕</button></h3>
+    <div style="font-size:12px;opacity:0.85;">Введи одинаковое слово на обоих телефонах или отправь ссылку с <b>?room=слово</b>:</div>
+    <div class="room-row">
+      <input id="roomInput" type="text" placeholder="Например: elka" />
+      <button id="joinRoomBtn">Войти</button>
+    </div>
+  </div>
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0;
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+const WORLD = { w: 1200, h: 720, floorTop: 310, floorBot: 630, stairX: 600 };
+const LOCATIONS = [
+  { name: 'Уютный дом', wall1: '#f8e6d2', wall2: '#e9d8f4', wood: '#8c5a3c', bg: '#1e273d' },
+  { name: 'Зимнее шале', wall1: '#e3eef8', wall2: '#d5e5f2', wood: '#6e4730', bg: '#192a3e' },
+  { name: 'Пряничный домик', wall1: '#fae0d4', wall2: '#f7c9b6', wood: '#7b432b', bg: '#2c1e2e' },
+  { name: 'Чердак Санты', wall1: '#efe4cf', wall2: '#dfd1b8', wood: '#5c3b28', bg: '#1e2230' },
+  { name: 'Ледяной замок', wall1: '#dceefb', wall2: '#cbe2f6', wood: '#5f7696', bg: '#132238' }
+];
+const SHOP_ITEMS = [
+  { id: 'none', name: 'Без шапки', cost: 0, color: null, type: 'hat' },
+  { id: 'santa', name: 'Шапка Санты', cost: 1, color: '#d93636', type: 'hat' },
+  { id: 'crown', name: 'Корона', cost: 2, color: '#f5c542', type: 'hat' },
+  { id: 'ears', name: 'Ушки зайки', cost: 1, color: '#f7a8c4', type: 'hat' },
+  { id: 'scarf', name: 'Тёплый шарф', cost: 1, color: '#2eb872', type: 'scarf' },
+  { id: 'wings', name: 'Крылышки', cost: 3, color: '#a8e6ff', type: 'wings' }
+];
+const ORN_COLORS = ['#ff4d4f', '#ffd666', '#40a9ff', '#ff85c0', '#73d13d', '#b37feb', '#ff9c6e'];
+
+let coins = Number(localStorage.getItem('tg_coins') || 0);
+let owned = JSON.parse(localStorage.getItem('tg_owned') || '["none"]');
+let equip = JSON.parse(localStorage.getItem('tg_equip') || '{"hat":"none","scarf":false,"wings":false}');
+let level = 1;
+let duoMode = false;
+let chatSender = 1;
+let ornaments = [];
+let hung = [];
+let remotePlayers = {};
+let levelClearTimer = 0;
+
+const p1 = { id: 'p1', name: 'Ты', x: 240, y: WORLD.floorBot, body: '#ff6b81', carrying: null, emote: null, emoteT: 0, chat: '', chatT: 0, facing: 1 };
+const p2 = { id: 'p2', name: 'Сестра', x: 300, y: WORLD.floorBot, body: '#54a0ff', carrying: null, emote: null, emoteT: 0, chat: '', chatT: 0, facing: 1 };
+const tree = { x: 220, y: WORLD.floorBot };
+const cam = { x: p1.x, y: p1.y - 70 };
+
+function saveMeta() {
+  localStorage.setItem('tg_coins', String(coins));
+  localStorage.setItem('tg_owned', JSON.stringify(owned));
+  localStorage.setItem('tg_equip', JSON.stringify(equip));
+}
+
+function buildLevel(lvl) {
+  level = lvl;
+  const count = Math.min(4 + lvl, 10);
+  ornaments = [];
+  hung = [];
+  p1.carrying = null;
+  p2.carrying = null;
+  const spots = [, [310, 310], [450, 310], [770, 310], [930, 310], [1080, 310],
+, [780, 630], [940, 630], [1090, 630]
+  ];
+  for (let i = 0; i < count; i++) {
+    const s = spots[(i * 3 + lvl) % spots.length];
+    ornaments.push({ id: i, x: s[0] + ((i % 2) * 24 - 12), y: s[1] - 18, color: ORN_COLORS[i % ORN_COLORS.length], taken: false, hung: false });
+  }
+  updateHud();
+}
+
+function updateHud() {
+  const loc = LOCATIONS[(level - 1) % LOCATIONS.length];
+  document.getElementById('lvlBadge').textContent = `Ур. ${level} · ${loc.name}`;
+  document.getElementById('ornBadge').textContent = `🎄 ${hung.length}/${ornaments.length}`;
+  document.getElementById('coinBadge').textContent = `🪙 ${coins}`;
+  document.getElementById('roomBadge').textContent = `Комната: ${roomId}`;
+  document.getElementById('duoBtn').textContent = duoMode ? '👥 2 игрока' : '👥 1 игрок';
+  document.getElementById('whoBtn').textContent = `Пишет: Игрок ${chatSender}`;
+}
+
+const params = new URLSearchParams(location.search);
+let roomId = (params.get('room') || 'elka').replace(/[^a-zA-Z0-9а-яА-Я_-]/g, '').slice(0, 24) || 'elka';
+let socket = null;
+try {
+  if (typeof io === 'function') {
+    socket = io();
+    socket.on('connect', () => socket.emit('join', roomId));
+    socket.on('state', (st) => {
+      if (st && st.players) remotePlayers = st.players;
+      if (st && Array.isArray(st.hung)) {
+        hung = st.hung;
+        ornaments.forEach((o) => { o.hung = hung.some((h) => h.id === o.id); if (o.hung) o.taken = true; });
+        updateHud();
+      }
+    });
+    socket.on('players', (pl) => { remotePlayers = pl || {}; });
+    socket.on('hung', (list) => {
+      hung = Array.isArray(list) ? list : [];
+      ornaments.forEach((o) => { o.hung = hung.some((h) => h.id === o.id); if (o.hung) o.taken = true; });
+      updateHud();
+    });
+    socket.on('chat', (msg) => addChatLine(msg.from || 'Сестра', msg.text || '', false));
+    socket.on('emote', (data) => {
+      if (data && data.id && remotePlayers[data.id]) {
+        remotePlayers[data.id].emote = data.emote;
+        remotePlayers[data.id].emoteT = 3.2;
+      }
+    });
+  }
+} catch (_) {}
+
+const keys = { left: false, right: false, up: false, down: false, w: false, a: false, s: false, d: false };
+window.addEventListener('keydown', (e) => {
+  if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  if (e.key === 'ArrowLeft') keys.left = true;
+  if (e.key === 'ArrowRight') keys.right = true;
+  if (e.key === 'ArrowUp') keys.up = true;
+  if (e.key === 'ArrowDown') keys.down = true;
+  if (k === 'a' || k === 'ф') keys.a = true;
+  if (k === 'd' || k === 'в') keys.d = true;
+  if (k === 'w' || k === 'ц') keys.w = true;
+  if (k === 's' || k === 'ы') keys.s = true;
+  if (e.key === ' ' || e.key === 'Enter') doAction(p1);
+  if (k === 'e' || k === 'у') doAction(duoMode ? p2 : p1);
+});
+window.addEventListener('keyup', (e) => {
+  const k = e.key.toLowerCase();
+  if (e.key === 'ArrowLeft') keys.left = false;
+  if (e.key === 'ArrowRight') keys.right = false;
+  if (e.key === 'ArrowUp') keys.up = false;
+  if (e.key === 'ArrowDown') keys.down = false;
+  if (k === 'a' || k === 'ф') keys.a = false;
+  if (k === 'd' || k === 'в') keys.d = false;
+  if (k === 'w' || k === 'ц') keys.w = false;
+  if (k === 's' || k === 'ы') keys.s = false;
+});
+
+document.querySelectorAll('[data-key]').forEach((btn) => {
+  const k = btn.dataset.key;
+  const set = (v) => (e) => { e.preventDefault(); keys[k] = v; };
+  btn.addEventListener('pointerdown', set(true));
+  btn.addEventListener('pointerup', set(false));
+  btn.addEventListener('pointercancel', set(false));
+  btn.addEventListener('pointerleave', set(false));
+});
+
+function triggerEmote(emote) {
+  const target = (duoMode && chatSender === 2) ? p2 : p1;
+  target.emote = emote;
+  target.emoteT = 3.2;
+  if (socket && socket.connected && target === p1) socket.emit('emote', { id: socket.id, emote });
+}
+document.querySelectorAll('[data-emote]').forEach((b) => b.addEventListener('click', () => triggerEmote(b.dataset.emote)));
+
+function doAction(pl) {
+  if (pl.carrying !== null) {
+    if (Math.hypot(pl.x - tree.x, pl.y - tree.y) < 110) {
+      const orn = ornaments.find((o) => o.id === pl.carrying);
+      pl.carrying = null;
+      if (orn && !orn.hung) {
+        orn.hung = true;
+        const slot = hung.length;
+        const angle = (slot * 2.1) % 6.28;
+        const row = Math.min(3, Math.floor(slot / 2));
+        const item = { id: orn.id, color: orn.color, dx: Math.cos(angle) * (16 + row * 12), dy: -46 - (3 - row) * 28 };
+        hung.push(item);
+        if (socket && socket.connected) socket.emit('hang', item);
+        updateHud();
+        if (hung.length >= ornaments.length && levelClearTimer <= 0) {
+          coins += 1;
+          saveMeta();
+          updateHud();
+          addChatLine('Игра', `Уровень ${level} пройден! +1 монета 🪙`, false);
+          levelClearTimer = 2.0;
+        }
+      }
+    }
+    return;
+  }
+  const near = ornaments.find((o) => !o.taken && !o.hung && Math.hypot(pl.x - o.x, pl.y - o.y) < 62);
+  if (near) { near.taken = true; pl.carrying = near.id; }
+}
+document.getElementById('actBtn').addEventListener('click', () => { doAction(p1); if (duoMode) doAction(p2); });
+
+function addChatLine(from, text, broadcast = true) {
+  if (!text.trim()) return;
+  const log = document.getElementById('chatLog');
+  const div = document.createElement('div');
+  div.innerHTML = `<b>${from.replace(/</g, '&lt;')}:</b> ${text.replace(/</g, '&lt;')}`;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+  if (from === 'Игрок 1' || from === 'Ты') { p1.chat = text; p1.chatT = 4.5; }
+  else if (from === 'Игрок 2') { p2.chat = text; p2.chatT = 4.5; }
+  else {
+    const first = Object.values(remotePlayers)[0];
+    if (first) { first.chat = text; first.chatT = 4.5; }
+  }
+  if (broadcast && socket && socket.connected) socket.emit('chat', { from, text });
+}
+
+document.getElementById('whoBtn').addEventListener('click', () => { chatSender = chatSender === 1 ? 2 : 1; updateHud(); });
+document.getElementById('chatToggle').addEventListener('click', () => { document.getElementById('chatBox').classList.toggle('min'); });
+document.getElementById('chatForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const inp = document.getElementById('chatInput');
+  const text = inp.value.trim();
+  if (!text) return;
+  addChatLine(duoMode ? `Игрок ${chatSender}` : 'Игрок 1', text, true);
+  inp.value = '';
+});
+function renderShop() {
+  const grid = document.getElementById('shopGrid');
+  grid.innerHTML = '';
+  SHOP_ITEMS.forEach((it) => {
+    const b = document.createElement('button');
+    b.className = 'shop-item';
+    const has = owned.includes(it.id);
+    const active = (it.type === 'hat' && equip.hat === it.id) || (it.type !== 'hat' && equip[it.type]);
+    b.innerHTML = `<span>${it.name}</span><span>${active ? '✅' : has ? 'Надеть' : `🪙 ${it.cost}`}</span>`;
+    b.addEventListener('click', () => {
+      if (!has) {
+        if (coins < it.cost) return;
+        coins -= it.cost;
+        owned.push(it.id);
+      }
+      if (it.type === 'hat') equip.hat = it.id;
+      else equip[it.type] = !equip[it.type];
+      saveMeta(); updateHud(); renderShop();
+    });
+    grid.appendChild(b);
+  });
+}
+document.getElementById('shopBtn').addEventListener('click', () => { renderShop(); document.getElementById('shopPanel').classList.toggle('open'); document.getElementById('roomPanel').classList.remove('open'); });
+document.getElementById('closeShop').addEventListener('click', () => document.getElementById('shopPanel').classList.remove('open'));
+document.getElementById('duoBtn').addEventListener('click', () => { duoMode = !duoMode; updateHud(); });
+document.getElementById('roomBtn').addEventListener('click', () => { document.getElementById('roomInput').value = roomId; document.getElementById('roomPanel').classList.toggle('open'); document.getElementById('shopPanel').classList.remove('open'); });
+document.getElementById('closeRoom').addEventListener('click', () => document.getElementById('roomPanel').classList.remove('open'));
+document.getElementById('joinRoomBtn').addEventListener('click', () => {
+  const val = document.getElementById('roomInput').value.trim();
+  if (!val) return;
+  location.search = '?room=' + encodeURIComponent(val);
+});
+
+let audioCtx = null, musicOn = false, musicTimer = null, noteIdx = 0;
+const JINGLE = [
+  [330, 0.22], [330, 0.22], [330, 0.44], [330, 0.22], [330, 0.22], [330, 0.44],
+  [330, 0.22], [392, 0.22], [262, 0.32], [294, 0.14], [330, 0.65],
+  [349, 0.22], [349, 0.22], [349, 0.32], [349, 0.14], [349, 0.22], [330, 0.22], [330, 0.22], [330, 0.14],
+  [330, 0.22], [294, 0.22], [294, 0.22], [330, 0.22], [294, 0.42], [392, 0.42]
+];
+function playNextNote() {
+  if (!musicOn || !audioCtx) return;
+  const [freq, dur] = JINGLE[noteIdx % JINGLE.length];
+  noteIdx++;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + dur);
+  musicTimer = setTimeout(playNextNote, dur * 1050);
+}
+document.getElementById('musicBtn').addEventListener('click', () => {
+  musicOn = !musicOn;
+  document.getElementById('musicBtn').textContent = musicOn ? '🔊 Jingle Bells' : '🔇 Музыка';
+  if (musicOn) {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    playNextNote();
+  } else { clearTimeout(musicTimer); }
+});
+
+function stepPlayer(pl, left, right, up, down, dt) {
+  const speed = 220;
+  let vx = (right ? 1 : 0) - (left ? 1 : 0);
+  if (vx !== 0) pl.facing = vx;
+  const onStair = Math.abs(pl.x - WORLD.stairX) < 52;
+  const onFloor = Math.abs(pl.y - WORLD.floorTop) < 6 || Math.abs(pl.y - WORLD.floorBot) < 6;
+  if (onFloor || onStair) pl.x += vx * speed * dt;
+  pl.x = Math.max(95, Math.min(WORLD.w - 95, pl.x));
+  if (onStair && (up || down)) {
+    pl.y += ((down ? 1 : 0) - (up ? 1 : 0)) * 185 * dt;
+    pl.y = Math.max(WORLD.floorTop, Math.min(WORLD.floorBot, pl.y));
+  } else if (!onStair) {
+    pl.y = Math.abs(pl.y - WORLD.floorTop) < Math.abs(pl.y - WORLD.floorBot) ? WORLD.floorTop : WORLD.floorBot;
+  }
+  if (pl.emoteT > 0) { pl.emoteT -= dt; if (pl.emoteT <= 0) pl.emote = null; }
+  if (pl.chatT > 0) { pl.chatT -= dt; if (pl.chatT <= 0) pl.chat = ''; }
+}
+
+function drawCharacter(pl, isLocal) {
+  const t = performance.now() * 0.008;
+  const bounce = pl.emote === 'dance' ? Math.abs(Math.sin(t * 2)) * -14 : pl.emote === 'happy' ? Math.abs(Math.sin(t * 1.4)) * -8 : 0;
+  ctx.save();
+  ctx.translate(pl.x, pl.y + bounce);
+  if (isLocal && equip.wings) {
+    ctx.fillStyle = 'rgba(168,230,255,0.85)';
+    ctx.beginPath(); ctx.ellipse(-18, -36, 14, 8, -0.4, 0, 6.28); ctx.ellipse(18, -36, 14, 8, 0.4, 0, 6.28); ctx.fill();
+  }
+  ctx.fillStyle = pl.body || '#ff6b81';
+  ctx.beginPath(); ctx.roundRect(-14, -46, 28, 32, 10); ctx.fill();
+  ctx.fillStyle = '#333';
+  ctx.fillRect(-10, -14, 7, 14); ctx.fillRect(3, -14, 7, 14);
+  ctx.fillStyle = '#ffe0bd';
+  ctx.beginPath(); ctx.arc(0, -60, 15, 0, 6.28); ctx.fill();
+  if (isLocal && equip.scarf) {
+    ctx.fillStyle = '#2eb872';
+    ctx.fillRect(-13, -48, 26, 7);
+    ctx.fillRect(6, -44, 6, 14);
+  }
+  if (isLocal && equip.hat === 'santa') {
+    ctx.fillStyle = '#d93636';
+    ctx.beginPath(); ctx.moveTo(-15, -70); ctx.lineTo(15, -70); ctx.lineTo(2, -92); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillRect(-16, -73, 32, 5); ctx.beginPath(); ctx.arc(3, -92, 5, 0, 6.28); ctx.fill();
+  } else if (isLocal && equip.hat === 'crown') {
+    ctx.fillStyle = '#f5c542';
+    ctx.beginPath(); ctx.moveTo(-12, -72); ctx.lineTo(-12, -86); ctx.lineTo(-4, -78); ctx.lineTo(0, -88); ctx.lineTo(4, -78); ctx.lineTo(12, -86); ctx.lineTo(12, -72); ctx.closePath(); ctx.fill();
+  } else if (isLocal && equip.hat === 'ears') {
+    ctx.fillStyle = '#f7a8c4';
+    ctx.beginPath(); ctx.ellipse(-7, -86, 5, 14, -0.1, 0, 6.28); ctx.ellipse(7, -86, 5, 14, 0.1, 0, 6.28); ctx.fill();
+  }
+  ctx.fillStyle = '#222';
+  if (pl.emote === 'sad') {
+    ctx.fillRect(-7, -63, 4, 2); ctx.fillRect(3, -63, 4, 2);
+    ctx.beginPath(); ctx.arc(0, -51, 5, Math.PI, 0); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.arc(-5, -62, 2.2, 0, 6.28); ctx.arc(5, -62, 2.2, 0, 6.28); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -56, pl.emote === 'happy' ? 6 : 4, 0, Math.PI); ctx.stroke();
+  }
+  if (pl.emote === 'wave') {
+    ctx.strokeStyle = '#ffe0bd'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(14, -40); ctx.lineTo(26, -62 + Math.sin(t * 2.5) * 8); ctx.stroke();
+  }
+  if (pl.carrying !== null) {
+    const o = ornaments.find((item) => item.id === pl.carrying);
+    ctx.fillStyle = o ? o.color : '#ffd666';
+    ctx.beginPath(); ctx.arc(0, -100, 9, 0, 6.28); ctx.fill();
+  }
+  if (pl.chat) {
+    ctx.font = '600 12px system-ui';
+    const tw = Math.min(180, ctx.measureText(pl.chat).width + 16);
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.roundRect(-tw / 2, -124, tw, 24, 10); ctx.fill();
+    ctx.fillStyle = '#1e2433'; ctx.textAlign = 'center';
+    ctx.fillText(pl.chat.slice(0, 26), 0, -108);
+  }
+  ctx.restore();
+}
+
+let last = performance.now(), netTick = 0;
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  stepPlayer(p1, keys.left || (!duoMode && keys.a), keys.right || (!duoMode && keys.d), keys.up || (!duoMode && keys.w), keys.down || (!duoMode && keys.s), dt);
+  if (duoMode) stepPlayer(p2, keys.a, keys.d, keys.w, keys.s, dt);
+  if (levelClearTimer > 0) {
+    levelClearTimer -= dt;
+    if (levelClearTimer <= 0) buildLevel(level + 1);
+  }
+  netTick += dt;
+  if (socket && socket.connected && netTick > 0.08) {
+    netTick = 0;
+    socket.emit('move', { x: p1.x, y: p1.y, body: p1.body, emote: p1.emote, carrying: p1.carrying });
+  }
+  cam.x += (p1.x - cam.x) * Math.min(1, dt * 6);
+  cam.y += ((p1.y - 68) - cam.y) * Math.min(1, dt * 5);
+  const loc = LOCATIONS[(level - 1) % LOCATIONS.length];
+  ctx.fillStyle = loc.bg;
+  ctx.fillRect(0, 0, W, H);
+  const zoom = Math.max(1.15, Math.min(1.65, W / 560));
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  ctx.scale(zoom, zoom);
+  ctx.translate(-cam.x, -cam.y);
+  ctx.fillStyle = loc.wall1; ctx.fillRect(60, 40, WORLD.w - 120, WORLD.floorTop - 40);
+  ctx.fillStyle = loc.wall2; ctx.fillRect(60, WORLD.floorTop, WORLD.w - 120, WORLD.floorBot - WORLD.floorTop);
+  ctx.fillStyle = loc.wood;
+  ctx.fillRect(60, WORLD.floorTop, WORLD.w - 120, 18);
+  ctx.fillRect(60, WORLD.floorBot, WORLD.w - 120, 22);
+  ctx.strokeStyle = loc.wood; ctx.lineWidth = 10;
+  ctx.strokeRect(60, 40, WORLD.w - 120, WORLD.floorBot - 20);
+  ctx.fillStyle = 'rgba(130, 86, 52, 0.9)';
+  ctx.fillRect(WORLD.stairX - 38, WORLD.floorTop, 76, WORLD.floorBot - WORLD.floorTop);
+  ctx.fillStyle = '#d9b38c';
+  for (let sy = WORLD.floorTop + 18; sy < WORLD.floorBot; sy += 26) ctx.fillRect(WORLD.stairX - 36, sy, 72, 6);
+  ctx.fillStyle = '#5c3b24'; ctx.fillRect(tree.x - 12, tree.y - 32, 24, 32);
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = i % 2 ? '#1f7a4c' : '#258f59';
+    const w = 68 - i * 14, yb = tree.y - 26 - i * 38;
+    ctx.beginPath(); ctx.moveTo(tree.x - w, yb); ctx.lineTo(tree.x + w, yb); ctx.lineTo(tree.x, yb - 58); ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = '#ffd666';
+  ctx.beginPath(); ctx.arc(tree.x, tree.y - 166, 9, 0, 6.28); ctx.fill();
+  hung.forEach((h) => { ctx.fillStyle = h.color; ctx.beginPath(); ctx.arc(tree.x + h.dx, tree.y + h.dy, 7, 0, 6.28); ctx.fill(); });
+  ornaments.forEach((o) => {
+    if (o.taken || o.hung) return;
+    ctx.fillStyle = o.color; ctx.beginPath(); ctx.arc(o.x, o.y, 9, 0, 6.28); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(o.x - 3, o.y - 3, 2.3, 0, 6.28); ctx.fill();
+  });
+  Object.entries(remotePlayers).forEach(([id, rp]) => {
+    if (socket && id === socket.id) return;
+    drawCharacter({ x: rp.x || 280, y: rp.y || WORLD.floorBot, body: rp.body || '#70a1ff', emote: rp.emote, carrying: rp.carrying, chat: rp.chat }, false);
+  });
+  if (duoMode) drawCharacter(p2, false);
+  drawCharacter(p1, true);
+  ctx.restore();
+  requestAnimationFrame(loop);
+}
+buildLevel(1);
+requestAnimationFrame(loop);
+</script>
+</body>
+  </html>
