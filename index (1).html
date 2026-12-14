@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Зимняя Вечеринка — Loshka & KOTNK</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #10192b; font-family: 'Segoe UI', Tahoma, sans-serif; color: #fff; touch-action: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  .overlay {
+    position: fixed; inset: 0; background: rgba(12, 20, 38, 0.92);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 50; padding: 16px;
+  }
+  .hidden { display: none !important; }
+
+  .card {
+    background: #1d2b47; border: 3px solid #3c5482; border-radius: 20px;
+    padding: 22px; width: 100%; max-width: 420px; text-align: center;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+  }
+  .card h1 { font-size: 24px; margin-bottom: 8px; color: #ffd54f; }
+  .card p { font-size: 14px; color: #b8c7e0; margin-bottom: 16px; }
+
+  input[type="text"] {
+    width: 100%; padding: 12px 14px; border-radius: 12px; border: 2px solid #49679e;
+    background: #111a2e; color: #fff; font-size: 16px; margin-bottom: 12px; outline: none;
+  }
+  input[type="text"]:focus { border-color: #ffd54f; }
+
+  .btn {
+    background: #2ecc71; color: #0e2416; font-weight: 800; font-size: 16px;
+    border: none; border-radius: 14px; padding: 12px 20px; cursor: pointer;
+    width: 100%; box-shadow: 0 4px 0 #1e874b; transition: transform 0.1s;
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #1e874b; }
+  .btn-blue { background: #3498db; color: #fff; box-shadow: 0 4px 0 #216897; }
+  .btn-red { background: #e74c3c; color: #fff; box-shadow: 0 4px 0 #9e2f24; }
+  .btn-sm { padding: 8px 12px; font-size: 14px; width: auto; }
+
+  #menuScreen { justify-content: flex-start; padding-top: 68px; background: radial-gradient(circle at top, #1f355e, #0c1424); }
+  .top-bar {
+    position: fixed; top: 12px; left: 12px; right: 12px;
+    display: flex; justify-content: space-between; align-items: center; z-index: 60; gap: 8px;
+  }
+  .profile-pill {
+    background: rgba(25, 38, 66, 0.9); border: 2px solid #4a69a3; border-radius: 99px;
+    padding: 6px 12px; display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px;
+  }
+  .badge-kotnk { background: #ff77b7; color: #2b0718; padding: 2px 7px; border-radius: 8px; font-size: 11px; font-weight: 900; }
+  .badge-dev { background: #ff4d4d; color: #fff; padding: 2px 7px; border-radius: 8px; font-size: 11px; font-weight: 900; }
+
+  .friends-btn {
+    background: #2b4270; border: 2px solid #5f86cf; color: #fff; border-radius: 14px;
+    padding: 8px 12px; font-weight: 700; font-size: 13px; cursor: pointer;
+    display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 0 #182642;
+  }
+  .friends-btn:active { transform: translateY(2px); }
+
+  .menu-title { font-size: 26px; font-weight: 900; color: #fff; margin-bottom: 18px; text-shadow: 0 3px 0 #09101f; }
+  .among-list { width: 100%; max-width: 540px; display: flex; flex-direction: column; gap: 14px; }
+
+  .among-bar {
+    background: #eef3fa; color: #1a2233; border: 4px solid #1b2436; border-radius: 18px;
+    padding: 12px 16px; display: flex; align-items: center; gap: 14px; cursor: pointer;
+    box-shadow: 0 6px 0 #1b2436; transition: transform 0.1s; text-align: left;
+  }
+  .among-bar:active { transform: translateY(4px); box-shadow: 0 2px 0 #1b2436; }
+  .among-icon {
+    width: 60px; height: 60px; border-radius: 14px; border: 3px solid #1b2436;
+    display: flex; align-items: center; justify-content: center; font-size: 32px; flex-shrink: 0;
+  }
+  .among-info h3 { font-size: 19px; font-weight: 900; color: #111827; margin-bottom: 3px; }
+  .among-info p { font-size: 13px; color: #4b5563; font-weight: 600; }
+  .modal-box {
+    background: #1d2b47; border: 3px solid #4c6ca8; border-radius: 20px;
+    padding: 18px; width: 100%; max-width: 440px; max-height: 82vh; overflow-y: auto;
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .friend-row {
+    background: #131e33; border: 2px solid #324a78; border-radius: 12px;
+    padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
+  }
+
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 20; }
+  .hud-top {
+    position: absolute; top: 10px; left: 10px; right: 10px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+  }
+  .hud-pill {
+    pointer-events: auto; background: rgba(15, 23, 42, 0.85); border: 2px solid rgba(255,255,255,0.22);
+    border-radius: 12px; padding: 7px 12px; font-size: 13px; font-weight: 700; color: #fff;
+  }
+  .btn-exit { pointer-events: auto; background: #e74c3c; border: 2px solid #fff; color: #fff; border-radius: 12px; padding: 7px 12px; font-weight: 800; cursor: pointer; }
+
+  #joyZone {
+    position: absolute; bottom: 22px; left: 22px; width: 130px; height: 130px;
+    pointer-events: auto; border-radius: 50%; background: rgba(255, 255, 255, 0.14);
+    border: 3px solid rgba(255, 255, 255, 0.35); display: flex; align-items: center; justify-content: center;
+  }
+  #joyKnob {
+    width: 54px; height: 54px; border-radius: 50%; background: rgba(255, 255, 255, 0.78);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4); transform: translate(0px, 0px);
+  }
+
+  .action-pad {
+    position: absolute; bottom: 24px; right: 24px; display: flex; flex-direction: column; align-items: flex-end; gap: 12px;
+    pointer-events: none;
+  }
+  .bottom-btns { display: flex; align-items: center; gap: 12px; pointer-events: none; }
+
+  .btn-emote {
+    pointer-events: auto; width: 62px; height: 62px; border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #fde047, #eab308);
+    border: 3px solid #fff; color: #1e293b; font-size: 28px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 5px 14px rgba(234, 179, 8, 0.5); cursor: pointer;
+  }
+  .btn-emote:active { transform: scale(0.92); }
+
+  .btn-heart {
+    pointer-events: auto; width: 78px; height: 78px; border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #ff758f, #e6194b);
+    border: 4px solid #fff; color: #fff; font-size: 36px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 18px rgba(230, 25, 75, 0.55); cursor: pointer;
+  }
+  .btn-heart:active { transform: scale(0.92); }
+
+  .btn-stairs {
+    pointer-events: auto; background: #2ecc71; border: 3px solid #fff; color: #092413;
+    font-weight: 900; font-size: 14px; padding: 10px 16px; border-radius: 16px;
+    box-shadow: 0 5px 0 #1b8a49; cursor: pointer; display: flex; align-items: center; gap: 6px;
+  }
+  .btn-stairs:active { transform: translateY(3px); box-shadow: 0 2px 0 #1b8a49; }
+
+  #sculptBox {
+    position: absolute; top: 65px; left: 50%; transform: translateX(-50%);
+    background: rgba(16, 26, 46, 0.92); border: 3px solid #fff; border-radius: 16px;
+    padding: 10px 16px; width: 280px; text-align: center; pointer-events: none;
+  }
+  .bar-track {
+    width: 100%; height: 22px; background: #1e293b; border-radius: 11px; border: 2px solid #fff;
+    position: relative; overflow: hidden; margin-top: 6px;
+  }
+  .bar-zone { position: absolute; top: 0; bottom: 0; background: #2ecc71; }
+  .bar-cursor { position: absolute; top: 0; bottom: 0; width: 6px; background: #ffd54f; box-shadow: 0 0 6px #000; }
+
+  #roundWinModal {
+    position: fixed; inset: 0; background: rgba(10, 16, 30, 0.85);
+    display: flex; align-items: center; justify-content: center; z-index: 80; padding: 16px;
+  }
+</style>
+</head>
+<body>
+
+<div id="loginScreen" class="overlay">
+  <div class="card">
+    <h1>🎄 Зимняя Игра</h1>
+    <p>Введи свой никнейм (пароль не нужен)</p>
+    <input type="text" id="nickInput" placeholder="Например: KOTNK или Loshka" maxlength="16">
+    <button class="btn" id="loginBtn">Войти в игру</button>
+  </div>
+</div>
+
+<div id="menuScreen" class="overlay hidden">
+  <div class="top-bar">
+    <div style="display:flex; align-items:center; gap:8px;">
+      <div class="profile-pill" id="profileBadge">Игрок</div>
+      <div class="profile-pill" style="border-color:#facc15; color:#fde047;">🪙 <span id="menuCoinVal">0</span></div>
+    </div>
+    <button class="friends-btn" id="openFriendsBtn">👥 Друзья (<span id="friendCount">0</span>)</button>
+  </div>
+
+  <div class="menu-title">Выбери режим</div>
+
+  <div class="among-list">
+    <button class="among-bar" id="startTreeBtn">
+      <div class="among-icon" style="background:#1b4332;">🎄</div>
+      <div class="among-info">
+        <h3>Ёлочная вечеринка</h3>
+        <p>Ищи шарики на 1 и 2 этажах дома и украшай большую ёлку! (+1 🪙)</p>
+      </div>
+    </button>
+
+    <button class="among-bar" id="startSnowmanBtn">
+      <div class="among-icon" style="background:#bae6fd;">⛄</div>
+      <div class="among-info">
+        <h3>Лепить снеговика</h3>
+        <p>Слепи 3 кома из сугроба, найди ветки и купи декор! (+1 🪙)</p>
+      </div>
+    </button>
+  </div>
+
+  <button class="btn btn-red btn-sm" id="logoutBtn" style="margin-top:22px;">Сменить аккаунт</button>
+</div>
+
+<div id="friendsModal" class="overlay hidden" style="z-index:70;">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2 style="font-size:20px; color:#ffd54f;">👥 Друзья (<span id="modalFriendCount">0</span>)</h2>
+      <button class="btn btn-red btn-sm" id="closeFriendsBtn">✕</button>
+    </div>
+    <div style="display:flex; gap:8px; margin-bottom:12px;">
+      <input type="text" id="searchNickInput" placeholder="Найти аккаунт по нику..." style="margin-bottom:0;">
+      <button class="btn btn-blue btn-sm" id="searchFriendBtn">Найти</button>
+    </div>
+    <div id="searchResultArea" style="margin-bottom:12px;"></div>
+    <div style="font-size:13px; color:#94a3b8; margin-bottom:6px; font-weight:700;">Список друзей:</div>
+    <div id="friendsListArea"></div>
+  </div>
+</div>
+
+<div id="roundWinModal" class="hidden">
+  <div class="card" style="border-color:#facc15;">
+    <h1 style="font-size:28px;">🎉 Раунд пройден!</h1>
+    <p id="roundWinDesc" style="font-size:16px; color:#fff; margin-bottom:10px;">Отличная работа!</p>
+    <div style="background:#111a2e; border:2px solid #facc15; border-radius:14px; padding:12px; margin-bottom:16px; font-size:20px; font-weight:900; color:#fde047;">
+      Награда: +1 🪙
+    </div>
+    <div style="display:flex; gap:10px;">
+      <button class="btn" id="playAgainBtn">Ещё раунд</button>
+      <button class="btn btn-blue" id="winToMenuBtn">В меню</button>
+    </div>
+  </div>
+</div>
+
+<div id="hud" class="hidden">
+  <div class="hud-top">
+    <div class="hud-pill" id="taskText">Загрузка...</div>
+    <div style="display:flex; gap:8px;">
+      <div class="hud-pill" style="border-color:#facc15; color:#fde047;">🪙 <span id="coinVal">0</span></div>
+      <button class="btn-exit" id="exitModeBtn">В меню</button>
+    </div>
+  </div>
+
+  <div id="sculptBox" class="hidden">
+    <div style="font-size:13px; font-weight:800; color:#ffd54f;">Нажми ❤️ в зелёной зоне!</div>
+    <div class="bar-track">
+      <div class="bar-zone" id="barZone" style="left:35%; width:30%;"></div>
+      <div class="bar-cursor" id="barCursor" style="left:0%;"></div>
+    </div>
+  </div>
+
+  <div id="joyZone"><div id="joyKnob"></div></div>
+
+  <div class="action-pad">
+    <button class="btn-stairs hidden" id="stairsBtn">⬇️ Спуститься вниз</button>
+    <div class="bottom-btns">
+      <button class="btn-emote" id="emoteBtn" title="Помахать рукой">👋</button>
+      <button class="btn-heart" id="heartBtn">❤️</button>
+    </div>
+  </div>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// --- АККАУНТЫ, МОНЕТКИ И ДРУЗЬЯ ---
+let currentUser = localStorage.getItem('wg_user') || '';
+let friends = [];
+let userCoins = 0;
+let currentMode = null;
+
+const knownAccounts = [
+  { nick: 'KOTNK', mode: 'Ёлочная вечеринка', role: 'sister' },
+  { nick: 'Loshka', mode: 'Лепить снеговика', role: 'dev' },
+  { nick: 'Snegurochka', mode: 'Ёлочная вечеринка', role: 'player' },
+  { nick: 'Morozko', mode: 'Лепить снеговика', role: 'player' }
+];
+
+function loadUserData() {
+  if (!currentUser) return;
+  friends = JSON.parse(localStorage.getItem('wg_friends_' + currentUser) || '[]');
+  userCoins = parseInt(localStorage.getItem('wg_coins_' + currentUser) || '0', 10);
+  updateCoinsUI();
+}
+
+function saveCoins() {
+  if (currentUser) {
+    localStorage.setItem('wg_coins_' + currentUser, String(userCoins));
+  }
+  updateCoinsUI();
+}
+
+function updateCoinsUI() {
+  document.getElementById('menuCoinVal').textContent = userCoins;
+  document.getElementById('coinVal').textContent = userCoins;
+}
+
+function saveFriends() {
+  if (currentUser) {
+    localStorage.setItem('wg_friends_' + currentUser, JSON.stringify(friends));
+  }
+  updateFriendsUI();
+}
+
+function updateProfileUI() {
+  const badge = document.getElementById('profileBadge');
+  const lower = currentUser.toLowerCase();
+  if (lower === 'kotnk') {
+    badge.innerHTML = `✨ ${currentUser} <span class="badge-kotnk">EXCLUSIVE</span>`;
+  } else if (lower === 'loshka') {
+    badge.innerHTML = `🎅 ${currentUser} <span class="badge-dev">DEV</span>`;
+  } else {
+    badge.innerHTML = `🙂 ${currentUser}`;
+  }
+  loadUserData();
+  updateFriendsUI();
+}
+
+function updateFriendsUI() {
+  document.getElementById('friendCount').textContent = friends.length;
+  document.getElementById('modalFriendCount').textContent = friends.length;
+  const list = document.getElementById('friendsListArea');
+  if (friends.length === 0) {
+    list.innerHTML = `<div style="color:#94a3b8; font-size:13px; padding:10px; text-align:center;">У тебя пока 0 друзей. Введи ник выше, чтобы найти и добавить друга!</div>`;
+    return;
+  }
+  list.innerHTML = friends.map(f => `
+    <div class="friend-row">
+      <div>
+        <div style="font-weight:800; font-size:15px;">${f.nick}</div>
+        <div style="font-size:12px; color:#6ee7b7;">Играет: ${f.mode}</div>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-sm" onclick="joinFriendMode('${f.mode}')">Войти</button>
+        <button class="btn btn-red btn-sm" onclick="removeFriend('${f.nick}')">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+window.joinFriendMode = function(modeName) {
+  document.getElementById('friendsModal').classList.add('hidden');
+  if (modeName.includes('Ёлочная')) startMode('tree');
+  else startMode('snowman');
+};
+
+window.removeFriend = function(nick) {
+  friends = friends.filter(f => f.nick.toLowerCase() !== nick.toLowerCase());
+  saveFriends();
+};
+
+window.addFriendByNick = function(nick, mode) {
+  if (nick.toLowerCase() === currentUser.toLowerCase()) return;
+  if (!friends.some(f => f.nick.toLowerCase() === nick.toLowerCase())) {
+    friends.push({ nick, mode });
+    saveFriends();
+  }
+  document.getElementById('searchResultArea').innerHTML = `<div style="color:#6ee7b7; font-size:13px;">✅ ${nick} добавлен в друзья!</div>`;
+};
+
+document.getElementById('searchFriendBtn').onclick = () => {
+  const q = document.getElementById('searchNickInput').value.trim();
+  const resArea = document.getElementById('searchResultArea');
+  if (!q) return;
+  if (q.toLowerCase() === currentUser.toLowerCase()) {
+    resArea.innerHTML = `<div style="color:#fca5a5; font-size:13px;">Это твой собственный аккаунт!</div>`;
+    return;
+  }
+  const found = knownAccounts.find(a => a.nick.toLowerCase() === q.toLowerCase()) || {
+    nick: q,
+    mode: Math.random() > 0.5 ? 'Ёлочная вечеринка' : 'Лепить снеговика'
+  };
+  const already = friends.some(f => f.nick.toLowerCase() === found.nick.toLowerCase());
+  resArea.innerHTML = `
+    <div class="friend-row" style="border-color:#ffd54f;">
+      <div>
+        <div style="font-weight:800;">${found.nick}</div>
+        <div style="font-size:12px; color:#93c5fd;">В сети • ${found.mode}</div>
+      </div>
+      ${already
+        ? `<span style="font-size:12px; color:#6ee7b7;">Уже в друзьях</span>`
+        : `<button class="btn btn-sm" onclick="addFriendByNick('${found.nick}', '${found.mode}')">+ Добавить</button>`
+      }
+    </div>
+  `;
+};
+
+document.getElementById('openFriendsBtn').onclick = () => {
+  updateFriendsUI();
+  document.getElementById('searchResultArea').innerHTML = '';
+  document.getElementById('friendsModal').classList.remove('hidden');
+};
+document.getElementById('closeFriendsBtn').onclick = () => {
+  document.getElementById('friendsModal').classList.add('hidden');
+};
+
+document.getElementById('loginBtn').onclick = () => {
+  const val = document.getElementById('nickInput').value.trim();
+  if (!val) return;
+  currentUser = val;
+  localStorage.setItem('wg_user', currentUser);
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('menuScreen').classList.remove('hidden');
+  updateProfileUI();
+};
+
+document.getElementById('logoutBtn').onclick = () => {
+  currentUser = '';
+  localStorage.removeItem('wg_user');
+  document.getElementById('menuScreen').classList.add('hidden');
+  document.getElementById('loginScreen').classList.remove('hidden');
+};
+
+if (currentUser) {
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('menuScreen').classList.remove('hidden');
+  updateProfileUI();
+}
+
+// --- ОТРИСОВКА ПЕРСОНАЖЕЙ (ВКЛЮЧАЯ ЭКСКЛЮЗИВНЫЙ СКИН KOTNK И АНИМАЦИЮ ПРИВЕТСТВИЯ) ---
+function drawCharacter(x, y, nick, dir, walkFrame, holdingItem, waveTimer) {
+  ctx.save();
+  ctx.translate(x, y);
+  const bob = Math.sin(walkFrame * 0.25) * 3;
+  const isKotnk = nick.toLowerCase() === 'kotnk';
+  const isLoshka = nick.toLowerCase() === 'loshka';
+  const isWaving = waveTimer > 0;
+  const waveAngle = isWaving ? Math.sin(waveTimer * 0.35) * 0.45 : 0;
+
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.beginPath();
+  ctx.ellipse(0, 32, 18, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (isKotnk) {
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#18181b';
+
+    const legSwing = Math.sin(walkFrame * 0.25) * 5;
+    ctx.beginPath();
+    ctx.moveTo(-7, 14); ctx.lineTo(-8, 30 + legSwing);
+    ctx.moveTo(7, 14); ctx.lineTo(8, 30 - legSwing);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(-13, -4 + bob); ctx.lineTo(-21, 8 + bob);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(13, -4 + bob);
+    if (isWaving) {
+      ctx.lineTo(25 + Math.sin(waveTimer * 0.35) * 6, -24 + bob);
+    } else {
+      ctx.lineTo(21, 8 + bob);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = '#374151';
+    ctx.beginPath();
+    ctx.roundRect(-13, 3 + bob, 26, 15, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-7, 10 + bob); ctx.lineTo(-4, 13 + bob); ctx.lineTo(1, 7 + bob);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#18181b';
+    ctx.lineWidth = 3;
+    ctx.fillStyle = '#111827';
+    ctx.beginPath();
+    ctx.roundRect(-14, -12 + bob, 28, 17, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#facc15';
+    const stars = [[-7, -4], [7, -2], [-2, 1], [6, -8]];
+    stars.forEach(([sx, sy]) => {
+      ctx.beginPath();
+      ctx.arc(sx, sy + bob, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    const beadColors = ['#ff4d4d', '#ffa64d', '#ffff4d', '#4dff88', '#4da6ff', '#b84dff'];
+    beadColors.forEach((col, i) => {
+      const bx = -7.5 + i * 3;
+      const by = -10 + Math.sin((i / 5) * Math.PI) * 3 + bob;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(bx, by, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    ctx.fillStyle = '#f472b6';
+    ctx.strokeStyle = '#18181b';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(-21, -44 + bob, 42, 34, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fff5f5';
+    ctx.beginPath();
+    ctx.arc(0, -28 + bob, 17, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#f472b6';
+    ctx.beginPath();
+    ctx.arc(0, -31 + bob, 17.5, Math.PI, 0);
+    ctx.lineTo(17, -25 + bob);
+    ctx.lineTo(6, -32 + bob);
+    ctx.lineTo(0, -25 + bob);
+    ctx.lineTo(-7, -32 + bob);
+    ctx.lineTo(-17, -25 + bob);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(0, -48 + bob);
+    ctx.bezierCurveTo(8, -58 + bob, 14, -48 + bob, 4, -46 + bob);
+    ctx.stroke();
+
+    const eyeOffset = dir * 2;
+    ctx.fillStyle = '#18181b';
+    ctx.beginPath();
+    ctx.arc(-6 + eyeOffset, -26 + bob, 2.5, 0, Math.PI * 2);
+    ctx.arc(6 + eyeOffset, -26 + bob, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffd700';
+    ctx.beginPath();
+    ctx.arc(-5 + eyeOffset, -27 + bob, 1.1, 0, Math.PI * 2);
+    ctx.arc(7 + eyeOffset, -27 + bob, 1.1, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#18181b';
+
+    const legSwing = Math.sin(walkFrame * 0.25) * 5;
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(-10, 12, 8, 18 + legSwing * 0.4);
+    ctx.fillRect(2, 12, 8, 18 - legSwing * 0.4);
+
+    if (isWaving) {
+      ctx.save();
+      ctx.translate(15, -6 + bob);
+      ctx.rotate(-2.3 + waveAngle);
+      ctx.fillStyle = isLoshka ? '#dc2626' : '#3b82f6';
+      ctx.beginPath();
+      ctx.roundRect(-3, 0, 7, 18, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.fillStyle = isLoshka ? '#dc2626' : '#3b82f6';
+    ctx.beginPath();
+    ctx.roundRect(-15, -12 + bob, 30, 26, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath();
+    ctx.arc(0, -27 + bob, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    if (isLoshka) {
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(0, -31 + bob, 16.5, Math.PI, 0);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(-18, -34 + bob, 36, 7, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, -49 + bob, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = '#18181b';
+    ctx.beginPath();
+    ctx.arc(-5 + dir * 2, -26 + bob, 2.3, 0, Math.PI * 2);
+    ctx.arc(5 + dir * 2, -26 + bob, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (isWaving) {
+    ctx.font = '18px Segoe UI, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('👋', 26, -34 + bob);
+  }
+
+  if (holdingItem) {
+    ctx.fillStyle = holdingItem.color || '#ffffff';
+    ctx.strokeStyle = '#18181b';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, -4 + bob, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  ctx.font = 'bold 13px Segoe UI, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = isKotnk ? '#f472b6' : '#ffffff';
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 3;
+  ctx.strokeText(nick, 0, -56 + bob);
+  ctx.fillText(nick, 0, -56 + bob);
+
+  ctx.restore();
+}
+
+// --- УПРАВЛЕНИЕ: ДЖОЙСТИК КАК В ROBLOX + КЛАВИАТУРА ---
+const input = { x: 0, y: 0 };
+const keys = {};
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'Space' || e.code === 'KeyE') triggerHeartAction();
+  if (e.code === 'KeyF') triggerWaveEmote();
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+const joyZone = document.getElementById('joyZone');
+const joyKnob = document.getElementById('joyKnob');
+let joyActive = false;
+
+function handleJoy(clientX, clientY) {
+  const rect = joyZone.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  let dx = clientX - cx;
+  let dy = clientY - cy;
+  const maxR = 45;
+  const dist = Math.hypot(dx, dy);
+  if (dist > maxR) {
+    dx = (dx / dist) * maxR;
+    dy = (dy / dist) * maxR;
+  }
+  joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  input.x = dx / maxR;
+  input.y = dy / maxR;
+}
+
+joyZone.addEventListener('touchstart', e => {
+  e.preventDefault();
+  joyActive = true;
+  handleJoy(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: false });
+
+joyZone.addEventListener('touchmove', e => {
+  e.preventDefault();
+  if (joyActive) handleJoy(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: false });
+
+const resetJoy = () => {
+  joyActive = false;
+  joyKnob.style.transform = 'translate(0px, 0px)';
+  input.x = 0;
+  input.y = 0;
+};
+joyZone.addEventListener('touchend', resetJoy);
+joyZone.addEventListener('touchcancel', resetJoy);
+
+joyZone.addEventListener('mousedown', e => { joyActive = true; handleJoy(e.clientX, e.clientY); });
+window.addEventListener('mousemove', e => { if (joyActive) handleJoy(e.clientX, e.clientY); });
+window.addEventListener('mouseup', () => { if (joyActive) resetJoy(); });
+
+// --- ИГРОВОЙ МИР ---
+const player = { x: 400, y: 420, dir: 1, walk: 0, holding: null, waveTimer: 0 };
+
+function triggerWaveEmote() {
+  player.waveTimer = 55;
+}
+document.getElementById('emoteBtn').onclick = triggerWaveEmote;
+
+function completeRound(message) {
+  userCoins += 1;
+  saveCoins();
+  document.getElementById('roundWinDesc').textContent = message;
+  document.getElementById('roundWinModal').classList.remove('hidden');
+}
+
+document.getElementById('playAgainBtn').onclick = () => {
+  document.getElementById('roundWinModal').classList.add('hidden');
+  if (currentMode) startMode(currentMode);
+};
+
+document.getElementById('winToMenuBtn').onclick = () => {
+  document.getElementById('roundWinModal').classList.add('hidden');
+  currentMode = null;
+  snowState.sculpting = false;
+  document.getElementById('hud').classList.add('hidden');
+  document.getElementById('menuScreen').classList.remove('hidden');
+};
+
+const treeState = {
+  floor: 1,
+  ornaments: [],
+  decorated: 0,
+  total: 8,
+  won: false
+};
+
+function initTreeMode() {
+  treeState.floor = 1;
+  treeState.decorated = 0;
+  treeState.won = false;
+  player.x = 240;
+  player.y = 430;
+  player.holding = null;
+  const colors = ['#ef4444', '#facc15', '#38bdf8', '#a855f7', '#fb7185', '#34d399', '#f97316', '#e879f9'];
+  treeState.ornaments = [
+    { id: 1, floor: 1, x: 140, y: 460, color: colors[0], placed: false },
+    { id: 2, floor: 1, x: 350, y: 480, color: colors[1], placed: false },
+    { id: 3, floor: 1, x: 640, y: 460, color: colors[2], placed: false },
+    { id: 4, floor: 1, x: 730, y: 420, color: colors[3], placed: false },
+    { id: 5, floor: 2, x: 170, y: 430, color: colors[4], placed: false },
+    { id: 6, floor: 2, x: 320, y: 470, color: colors[5], placed: false },
+    { id: 7, floor: 2, x: 520, y: 450, color: colors[6], placed: false },
+    { id: 8, floor: 2, x: 690, y: 430, color: colors[7], placed: false }
+  ];
+  updateTreeHUD();
+}
+
+function updateTreeHUD() {
+  document.getElementById('taskText').textContent = `🎄 Этаж ${treeState.floor} • Шариков на ёлке: ${treeState.decorated}/${treeState.total}`;
+  const stairsBtn = document.getElementById('stairsBtn');
+  stairsBtn.classList.remove('hidden');
+  stairsBtn.textContent = treeState.floor === 1 ? '⬆️ Подняться на 2 этаж' : '⬇️ Спуститься вниз';
+}
+
+document.getElementById('stairsBtn').onclick = () => {
+  if (currentMode !== 'tree') return;
+  treeState.floor = treeState.floor === 1 ? 2 : 1;
+  player.x = 760;
+  player.y = 430;
+  updateTreeHUD();
+};
+
+const snowState = {
+  ballsBuilt: 0,
+  sculpting: false,
+  cursorPos: 0,
+  cursorDir: 1,
+  sticks: 0,
+  stones: 0,
+  hasCarrot: false,
+  hasScarf: false,
+  hasHat: false,
+  items: [],
+  won: false
+};
+
+function initSnowmanMode() {
+  snowState.ballsBuilt = 0;
+  snowState.sculpting = false;
+  snowState.sticks = 0;
+  snowState.stones = 0;
+  snowState.hasCarrot = false;
+  snowState.hasScarf = false;
+  snowState.hasHat = false;
+  snowState.won = false;
+  player.x = 320;
+  player.y = 430;
+  player.holding = null;
+
+  snowState.items = [
+    { type: 'stick', x: 110, y: 470, taken: false },
+    { type: 'stick', x: 470, y: 390, taken: false },
+    { type: 'stone', x: 180, y: 380, taken: false },
+    { type: 'stone', x: 410, y: 490, taken: false },
+    { type: 'stone', x: 520, y: 460, taken: false }
+  ];
+  document.getElementById('stairsBtn').classList.add('hidden');
+  updateSnowHUD();
+}
+
+function updateSnowHUD() {
+  let status = `⛄ Комки: ${snowState.ballsBuilt}/3 | 🪵 ${snowState.sticks}/2 | 🪨 ${snowState.stones}/3`;
+  if (snowState.ballsBuilt === 3) {
+    status += ` | 🥕${snowState.hasCarrot ? '✅' : '❌'} 🧣${snowState.hasScarf ? '✅' : '❌'} 🎩${snowState.hasHat ? '✅' : '❌'}`;
+  }
+  document.getElementById('taskText').textContent = status;
+  const sculptBox = document.getElementById('sculptBox');
+  if (snowState.sculpting) {
+    sculptBox.classList.remove('hidden');
+  } else {
+    sculptBox.classList.add('hidden');
+  }
+}
+
+function triggerHeartAction() {
+  if (!currentMode) return;
+
+  if (currentMode === 'tree') {
+    if (treeState.won) return;
+
+    if (player.holding && treeState.floor === 1) {
+      const distToTree = Math.hypot(player.x - 460, player.y - 420);
+      if (distToTree < 110) {
+        player.holding.placed = true;
+        player.holding = null;
+        treeState.decorated += 1;
+        updateTreeHUD();
+        if (treeState.decorated >= treeState.total) {
+          treeState.won = true;
+          completeRound('Ты нарядила всю новогоднюю ёлку!');
+        }
+        return;
+      }
+    }
+
+    if (!player.holding) {
+      for (const orn of treeState.ornaments) {
+        if (!orn.placed && orn.floor === treeState.floor) {
+          if (Math.hypot(player.x - orn.x, player.y - orn.y) < 55) {
+            player.holding = orn;
+            break;
+          }
+        }
+      }
+    }
+  } else if (currentMode === 'snowman') {
+    if (snowState.won) return;
+
+    if (snowState.sculpting) {
+      if (snowState.cursorPos >= 35 && snowState.cursorPos <= 65) {
+        snowState.ballsBuilt += 1;
+        snowState.sculpting = false;
+        updateSnowHUD();
+        checkSnowmanWin();
+      } else {
+        snowState.sculpting = false;
+        updateSnowHUD();
+      }
+      return;
+    }
+
+    for (const item of snowState.items) {
+      if (!item.taken && Math.hypot(player.x - item.x, player.y - item.y) < 50) {
+        item.taken = true;
+        if (item.type === 'stick') snowState.sticks += 1;
+        if (item.type === 'stone') snowState.stones += 1;
+        updateSnowHUD();
+        checkSnowmanWin();
+        return;
+      }
+    }
+
+    const distToDrift = Math.hypot(player.x - 160, player.y - 440);
+    if (distToDrift < 85 && snowState.ballsBuilt < 3) {
+      snowState.sculpting = true;
+      snowState.cursorPos = 0;
+      snowState.cursorDir = 1;
+      updateSnowHUD();
+      return;
+    }
+
+    const distToShop = Math.hypot(player.x - 680, player.y - 420);
+    if (distToShop < 95) {
+      if (!snowState.hasCarrot) {
+        snowState.hasCarrot = true;
+      } else if (!snowState.hasScarf) {
+        snowState.hasScarf = true;
+      } else if (!snowState.hasHat) {
+        snowState.hasHat = true;
+      }
+      updateSnowHUD();
+      checkSnowmanWin();
+    }
+  }
+}
+
+function checkSnowmanWin() {
+  if (
+    !snowState.won &&
+    snowState.ballsBuilt >= 3 &&
+    snowState.sticks >= 2 &&
+    snowState.stones >= 3 &&
+    snowState.hasCarrot &&
+    snowState.hasScarf &&
+    snowState.hasHat
+  ) {
+    snowState.won = true;
+    completeRound('Снеговик полностью готов и украшен!');
+  }
+}
+
+document.getElementById('heartBtn').onclick = triggerHeartAction;
+
+function startMode(mode) {
+  currentMode = mode;
+  document.getElementById('menuScreen').classList.add('hidden');
+  document.getElementById('hud').classList.remove('hidden');
+  document.getElementById('sculptBox').classList.add('hidden');
+  updateCoinsUI();
+  if (mode === 'tree') initTreeMode();
+  else initSnowmanMode();
+}
+
+document.getElementById('startTreeBtn').onclick = () => startMode('tree');
+document.getElementById('startSnowmanBtn').onclick = () => startMode('snowman');
+
+document.getElementById('exitModeBtn').onclick = () => {
+  currentMode = null;
+  snowState.sculpting = false;
+  document.getElementById('hud').classList.add('hidden');
+  document.getElementById('menuScreen').classList.remove('hidden');
+};
+
+function update() {
+  if (!currentMode) return;
+
+  let vx = input.x;
+  let vy = input.y;
+  if (keys['ArrowLeft'] || keys['KeyA']) vx -= 1;
+  if (keys['ArrowRight'] || keys['KeyD']) vx += 1;
+  if (keys['ArrowUp'] || keys['KeyW']) vy -= 1;
+  if (keys['ArrowDown'] || keys['KeyS']) vy += 1;
+
+  const len = Math.hypot(vx, vy);
+  if (len > 0.05 && !snowState.sculpting) {
+    if (len > 1) {
+      vx /= len;
+      vy /= len;
+    }
+    const speed = 3.8;
+    player.x += vx * speed;
+    player.y += vy * speed;
+    if (Math.abs(vx) > 0.1) player.dir = vx > 0 ? 1 : -1;
+    player.walk += 1;
+  }
+
+  player.x = Math.max(70, Math.min(820, player.x));
+  player.y = Math.max(330, Math.min(520, player.y));
+
+  if (player.waveTimer > 0) {
+    player.waveTimer -= 1;
+  }
+
+  if (currentMode === 'snowman' && snowState.sculpting) {
+    snowState.cursorPos += snowState.cursorDir * 2.4;
+    if (snowState.cursorPos >= 98) {
+      snowState.cursorPos = 98;
+      snowState.cursorDir = -1;
+    } else if (snowState.cursorPos <= 0) {
+      snowState.cursorPos = 0;
+      snowState.cursorDir = 1;
+    }
+    document.getElementById('barCursor').style.left = snowState.cursorPos + '%';
+  }
+}
+
+function drawTreeScene() {
+  ctx.fillStyle = treeState.floor === 1 ? '#29354d' : '#312e59';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = treeState.floor === 1 ? '#5c3a21' : '#4a3222';
+  ctx.fillRect(0, 310, canvas.width, canvas.height - 310);
+
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(160, 120, 130, 110);
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(160, 120, 130, 110);
+
+  ctx.fillStyle = '#784b2a';
+  for (let i = 0; i < 6; i++) {
+    ctx.fillRect(730, 230 + i * 24, 90, 18);
+  }
+
+  if (treeState.floor === 1) {
+    const tx = 460;
+    const ty = 410;
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(tx - 16, ty - 25, 32, 40);
+
+    const tiers = [
+      { y: ty - 20, w: 120, h: 90 },
+      { y: ty - 80, w: 95, h: 80 },
+      { y: ty - 135, w: 70, h: 70 }
+    ];
+    ctx.fillStyle = '#15803d';
+    tiers.forEach(t => {
+      ctx.beginPath();
+      ctx.moveTo(tx, t.y - t.h);
+      ctx.lineTo(tx - t.w, t.y);
+      ctx.lineTo(tx + t.w, t.y);
+      ctx.closePath();
+      ctx.fill();
+    });
+
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(tx, ty - 210, 14, 0, Math.PI * 2);
+    ctx.fill();
+
+    const treeSlots = [
+      [-45, -45], [40, -40], [-15, -65], [20, -95],
+      [-32, -105], [0, -135], [-18, -165], [16, -160]
+    ];
+    let idx = 0;
+    treeState.ornaments.forEach(orn => {
+      if (orn.placed && treeSlots[idx]) {
+        const [ox, oy] = treeSlots[idx];
+        ctx.fillStyle = orn.color;
+        ctx.beginPath();
+        ctx.arc(tx + ox, ty + oy, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        idx++;
+      }
+    });
+  }
+
+  treeState.ornaments.forEach(orn => {
+    if (!orn.placed && orn.floor === treeState.floor && player.holding !== orn) {
+      ctx.fillStyle = orn.color;
+      ctx.beginPath();
+      ctx.arc(orn.x, orn.y, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  });
+}
+
+function drawSnowmanScene() {
+  ctx.fillStyle = '#0f2547';
+  ctx.fillRect(0, 0, canvas.width, 310);
+
+  ctx.fillStyle = '#e2e8f0';
+  ctx.fillRect(0, 310, canvas.width, canvas.height - 310);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.ellipse(160, 440, 65, 32, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#1e293b';
+  ctx.font = 'bold 13px Segoe UI, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('❄️ Сугроб (лепить)', 160, 488);
+
+  ctx.fillStyle = '#7c2d12';
+  ctx.fillRect(630, 360, 100, 55);
+  ctx.fillStyle = '#dc2626';
+  ctx.fillRect(622, 345, 116, 18);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText('🏪 Декор (🥕🧣🎩)', 680, 435);
+
+  snowState.items.forEach(item => {
+    if (item.taken) return;
+    if (item.type === 'stick') {
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(item.x - 14, item.y + 6);
+      ctx.lineTo(item.x + 14, item.y - 6);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      ctx.arc(item.x, item.y, 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+
+  const sx = 430;
+  const sy = 430;
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 3;
+
+  if (snowState.ballsBuilt >= 1) {
+    ctx.beginPath();
+    ctx.arc(sx, sy - 15, 34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  if (snowState.ballsBuilt >= 2) {
+    ctx.beginPath();
+    ctx.arc(sx, sy - 65, 25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  if (snowState.ballsBuilt >= 3) {
+    ctx.beginPath();
+    ctx.arc(sx, sy - 103, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  if (snowState.ballsBuilt >= 2 && snowState.sticks >= 2) {
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(sx - 24, sy - 68);
+    ctx.lineTo(sx - 54, sy - 85);
+    ctx.moveTo(sx + 24, sy - 68);
+    ctx.lineTo(sx + 54, sy - 85);
+    ctx.stroke();
+  }
+
+  if (snowState.ballsBuilt >= 3 && snowState.stones >= 3) {
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.arc(sx - 6, sy - 106, 2.5, 0, Math.PI * 2);
+    ctx.arc(sx + 6, sy - 106, 2.5, 0, Math.PI * 2);
+    ctx.arc(sx, sy - 70, 3, 0, Math.PI * 2);
+    ctx.arc(sx, sy - 58, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (snowState.ballsBuilt >= 3 && snowState.hasCarrot) {
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - 101);
+    ctx.lineTo(sx + 18, sy - 98);
+    ctx.lineTo(sx, sy - 95);
+    ctx.closePath();
+    ctx.fill();
+  }
+  if (snowState.ballsBuilt >= 2 && snowState.hasScarf) {
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(sx - 18, sy - 88, 36, 9);
+    ctx.fillRect(sx + 6, sy - 88, 8, 24);
+  }
+  if (snowState.ballsBuilt >= 3 && snowState.hasHat) {
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(sx - 20, sy - 122, 40, 5);
+    ctx.fillRect(sx - 13, sy - 142, 26, 20);
+  }
+}
+
+function gameLoop() {
+  update();
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (currentMode === 'tree') {
+    drawTreeScene();
+    drawCharacter(player.x, player.y, currentUser || 'Игрок', player.dir, player.walk, player.holding, player.waveTimer);
+  } else if (currentMode === 'snowman') {
+    drawSnowmanScene();
+    drawCharacter(player.x, player.y, currentUser || 'Игрок', player.dir, player.walk, player.holding, player.waveTimer);
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+</body>
+</html>
