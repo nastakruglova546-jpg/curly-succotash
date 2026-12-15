@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -22,6 +21,7 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 .topBtn{background:#fff;color:#2b2140;border:3px solid #2b2140;border-radius:14px;padding:6px 11px;font-size:12px;font-weight:800;box-shadow:0 3px 0 #2b2140;cursor:pointer}
 .topBtn:active{transform:translateY(2px);box-shadow:0 1px 0 #2b2140}
 .topBtn.dev{background:#ffd23f;border-color:#2b2140;color:#8a5a00;display:none}
+#recipesBtn{display:none}
 #announceBanner{position:fixed;top:76px;left:50%;transform:translateX(-50%);background:#ffd23f;color:#5c3d00;font-weight:800;font-size:12px;padding:7px 15px;border-radius:14px;border:3px solid #2b2140;display:none;z-index:20;text-align:center;max-width:88%}
 #chatPanel{position:fixed;top:52px;right:10px;width:250px;max-width:74vw;background:#2b2140;color:#fff;border-radius:16px;padding:8px;z-index:16;display:none}
 #chatLog{max-height:76px;overflow-y:auto;font-size:11px;line-height:1.35;margin-bottom:5px;word-break:break-word}
@@ -69,6 +69,8 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 .emoteItem{position:absolute;width:60px;height:60px;border-radius:50%;background:#fff;border:3px solid #9b5de5;font-size:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 0 #2b2140}
 .emoteItem:active{transform:scale(.92)}
 .emLbl{font-size:7px;font-weight:800;color:#2b2140;text-align:center;line-height:1.1;margin-top:1px}
+.recipeRow{display:flex;align-items:center;gap:8px;background:#fff4f8;border:3px solid #2b2140;border-radius:14px;padding:8px 10px;margin-bottom:6px;font-size:13px;font-weight:700}
+.recipeRow .rIcons{font-size:17px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -87,6 +89,7 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
   <button class="topBtn dev" id="devBtn">DEV</button>
   <button class="topBtn" id="modesBtn">Режимы</button>
   <button class="topBtn" id="tpBtn">Телепорт</button>
+  <button class="topBtn" id="recipesBtn">Рецепты</button>
   <button class="topBtn" id="exitCafeBtn" style="display:none">← Из кафе</button>
   <button class="topBtn" id="chatToggleBtn">Чат</button>
   <button class="topBtn" id="srvBtn">Серверы</button>
@@ -169,6 +172,14 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
       <div><div style="font-weight:800;font-size:14px;color:#ff5d5d">Кафе «Снежинка»</div>
       <div style="font-size:12px;color:#2b2140">Готовь новогодние угощения для гостей</div></div>
     </button>
+  </div>
+</div>
+
+<div class="modalBg" id="recipesModal">
+  <div class="modalCard">
+    <div class="wHead"><h3>Книга рецептов</h3><button class="pillBtn" id="closeRecipes">Закрыть</button></div>
+    <p style="font-size:12px;color:#2b2140;margin-bottom:10px">Собирай ингредиенты у столиков (♥ / E), отнеси к миске 🥣 справа и смешай. Поднос вмещает до 4 ингредиентов — собирай строго по рецепту!</p>
+    <div id="recipesList"></div>
   </div>
 </div>
 
@@ -664,19 +675,27 @@ function openCafeMode(){
   carried=null;hanging=null;pickupAnim=null;
   p1.x=550;p1.floor=1;syncMove(true);
   document.getElementById('exitCafeBtn').style.display='inline-block';
+  document.getElementById('recipesBtn').style.display='inline-block';
   spawnCafeNPC();spawnCafeNPC();cafeSpawn=600;
   const b=document.getElementById('announceBanner');
   b.textContent='🎄 Кафе открыто! Собери ингредиенты и смешай в миске 🥣';
   b.style.display='block';setTimeout(()=>{b.style.display='none';},4200);
   logChat('Система: Добро пожаловать в кафе «Снежинка»! Кнопка ♥ (или E) — действие');
+  renderRecipes();
+  document.getElementById('recipesModal').style.display='flex';
   updateStats();
 }
 function closeCafeMode(){
   if(!cafeMode)return;
   cafeMode=false;cafeTray=[];cafeDish=null;cafeMix=null;cafeNPCs=[];
   document.getElementById('exitCafeBtn').style.display='none';
+  document.getElementById('recipesBtn').style.display='none';
+  document.getElementById('recipesModal').style.display='none';
   updateStats();
 }
+function renderRecipes(){const box=document.getElementById('recipesList');box.innerHTML='';RECIPES.forEach(r=>{const d=document.createElement('div');d.className='recipeRow';d.innerHTML='<span style="font-size:22px">'+r.icon+'</span><span style="flex:1">'+r.name+'</span><span class="rIcons">'+r.need.map(ingIcon).join(' + ')+'</span>';box.appendChild(d);});}
+document.getElementById('recipesBtn').onclick=()=>{renderRecipes();document.getElementById('recipesModal').style.display='flex';};
+document.getElementById('closeRecipes').onclick=()=>{document.getElementById('recipesModal').style.display='none';};
 function freeCafeSpot(){
   const used=cafeNPCs.filter(n=>n.state!=='out').map(n=>n.spot);
   const free=CAFE_SPOTS.map((s,i)=>i).filter(i=>!used.includes(i));
@@ -907,3 +926,4 @@ initLevel();loop();
 </script>
 </body>
 </html>
+
