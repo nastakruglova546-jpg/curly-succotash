@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>Уютный домик • Наряди ёлку</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+    html,body{width:100%;height:100%;overflow:hidden;background:#ffeef2;color:#2b2140;user-select:none}
+    #sceneWrap{position:fixed;inset:0;width:100%;height:100%}
+    canvas{width:100%;height:100%;display:block;touch-action:none}
+
+    /* HUD */
+    #hudTopLeft{position:fixed;top:10px;left:10px;display:flex;flex-direction:column;gap:5px;z-index:15;pointer-events:none}
+    #topPill{background:#2b2140;color:#fff;font-size:11px;padding:5px 12px;border-radius:99px;width:fit-content;font-weight:700}
+    .badgesRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .statBadge{background:#fff;color:#2b2140;font-size:12px;font-weight:800;padding:5px 11px;border-radius:99px;display:inline-flex;align-items:center;gap:5px;border:3px solid #2b2140}
+    .statBadge b{background:#ffd23f;color:#8a5a00;border-radius:50%;width:17px;height:17px;display:inline-flex;align-items:center;justify-content:center;font-size:10px}
+    #ballBadge{background:#ff5d8f;color:#fff;transition:background .25s,color .25s}
+    #subInfo{background:#fff;color:#2b2140;font-size:11px;font-weight:700;padding:4px 10px;border-radius:10px;width:fit-content;border:2px solid #2b2140}
+
+    #topRight{position:fixed;top:10px;right:10px;display:flex;gap:6px;z-index:15;flex-wrap:wrap;justify-content:flex-end;max-width:62%}
+    .topBtn{background:#fff;color:#2b2140;border:3px solid #2b2140;border-radius:14px;padding:6px 11px;font-size:12px;font-weight:800;box-shadow:0 3px 0 #2b2140;cursor:pointer}
+    .topBtn:active{transform:translateY(2px);box-shadow:0 1px 0 #2b2140}
+
+    #announceBanner{position:fixed;top:76px;left:50%;transform:translateX(-50%);background:#ffd23f;color:#5c3d00;font-weight:800;font-size:12px;padding:7px 15px;border-radius:14px;border:3px solid #2b2140;display:none;z-index:20;text-align:center;max-width:88%}
+
+    /* Controls */
+    #joyZone{position:fixed;left:22px;bottom:22px;width:116px;height:116px;border-radius:50%;background:rgba(255,255,255,.45);border:3px solid #2b2140;z-index:15;touch-action:none}
+    #joyKnob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#ffd23f;border:3px solid #2b2140;pointer-events:none;transition:transform .04s linear}
+
+    #emoteBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:34px;width:50px;height:50px;border-radius:50%;background:#9b5de5;border:3px solid #2b2140;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 #2b2140;cursor:pointer;z-index:15;touch-action:manipulation}
+    #emoteBtn:active{transform:translateX(-50%) scale(.92)}
+
+    #rightActions{position:fixed;right:22px;bottom:24px;display:flex;align-items:flex-end;gap:12px;z-index:15}
+    #stairBtn{display:none;height:58px;padding:0 16px;border-radius:29px;background:#00c2a8;border:3px solid #2b2140;color:#fff;font-size:13px;font-weight:800;align-items:center;justify-content:center;gap:5px;box-shadow:0 4px 0 #2b2140;cursor:pointer;touch-action:manipulation}
+    #heartBtn{width:74px;height:74px;border-radius:50%;background:#ff5d8f;border:3px solid #2b2140;color:#fff;font-size:32px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 #2b2140;cursor:pointer;touch-action:manipulation}
+    #heartBtn:active{transform:scale(.92)}
+
+    /* Modals & Overlays */
+    .modalBg{position:fixed;inset:0;background:rgba(43,33,64,.6);display:none;align-items:center;justify-content:center;padding:14px;z-index:30}
+    .modalCard{background:#fff;border-radius:22px;border:4px solid #2b2140;width:100%;max-width:380px;max-height:86vh;overflow-y:auto;padding:16px}
+    .wHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+    .modeBanner{width:100%;text-align:left;background:#ffe0ec;border:3px solid #2b2140;border-radius:16px;padding:12px;margin-bottom:10px;display:flex;align-items:center;gap:12px;cursor:pointer;box-shadow:0 3px 0 #2b2140}
+    .modeBanner.snow{background:#e0f4ff}
+    .modeBanner.gift{background:#fff4e6}
+    .modeBanner.santa{background:#ffe9e0}
+    .modeIcon{font-size:28px;width:46px;height:46px;border-radius:14px;background:#fff;border:3px solid #2b2140;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+    #santaOverlay{position:fixed;inset:0;background:linear-gradient(180deg,#9bd9ff 0%,#cdeeff 68%,#ffffff 68%);display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:24px 16px 22px;z-index:22}
+    .santaRow{display:flex;align-items:center;justify-content:center;gap:14px;min-height:160px;margin:8px 0}
+    .santaSlot{display:flex;flex-direction:column;align-items:center;gap:8px}
+    .santaSlotTitle{font-size:11px;font-weight:800;color:#9b5de5;text-transform:uppercase;letter-spacing:.4px}
+    .santaItemWrap{width:92px;height:96px;display:flex;align-items:center;justify-content:center;border-radius:14px}
+    .santaFlash{transition:box-shadow .2s,border-color .2s}
+    .santaFlash.good{box-shadow:0 0 0 5px rgba(0,194,168,.45)}
+    .santaFlash.bad{box-shadow:0 0 0 5px rgba(255,93,95,.45)}
+
+    .santaBtns{display:flex;gap:10px;width:100%;max-width:360px}
+    .santaBtn{flex:1;border:3px solid #2b2140;border-radius:16px;padding:13px 6px;font-size:14px;font-weight:800;cursor:pointer;color:#fff;box-shadow:0 3px 0 #2b2140}
+    .santaBtn:active{transform:translateY(2px);box-shadow:0 1px 0 #2b2140}
+    .santaBtn.ok{background:#00c2a8}
+    .santaBtn.no{background:#ff5d5d}
+
+    .pillBtn{background:#fff;border:3px solid #2b2140;border-radius:14px;padding:6px 11px;font-size:12px;color:#2b2140;font-weight:800;cursor:pointer}
+  </style>
+</head>
+<body>
+  <div id="sceneWrap"><canvas id="game"></canvas></div>
+
+  <!-- HUD -->
+  <div id="hudTopLeft">
+    <div id="topPill"><span id="srvLabel">Офлайн</span> • Игроков: <span id="onlineVal">1</span></div>
+    <div class="badgesRow">
+      <div class="statBadge"><b>$</b><span id="coinTop">0</span></div>
+      <div class="statBadge" id="ballBadge"><span>Шариков: <span id="collectedVal">0</span></span></div>
+    </div>
+    <div id="subInfo"><span id="roomVal">2 этаж • Гостиная</span> • Ёлка: <span id="treeVal">0</span>/6</div>
+  </div>
+
+  <div id="topRight">
+    <button class="topBtn" id="modesBtn">Режимы</button>
+    <button class="topBtn" id="tpBtn">Телепорт</button>
+    <button class="topBtn" id="chatToggleBtn">Чат</button>
+    <button class="topBtn" id="restartBtn">↻</button>
+  </div>
+  <div id="announceBanner"></div>
+
+  <!-- Joystick & Emote -->
+  <div id="joyZone"><div id="joyKnob"></div></div>
+  <button id="emoteBtn">😀</button>
+
+  <!-- Santa Mode Overlay (Workshop) -->
+  <div id="santaOverlay">
+    <div style="background:#fff;border:4px solid #2b2140;border-radius:22px;padding:16px;width:100%;max-width:360px;text-align:center">
+      <div style="font-weight:800;font-size:16px;color:#ff5d5d">🎅 Мастерская Деда Мороза</div>
+      <div style="font-size:12px;color:#2b2140;margin-top:3px">Сравни работу эльфа с образцом: справился он или нет?</div>
+
+      <div class="santaRow">
+        <div class="santaSlot">
+          <div class="santaSlotTitle">Образец</div>
+          <div class="santaItemWrap" id="santaSample"></div>
+        </div>
+        <div style="font-size:26px;font-weight:800;color:#2b2140">→</div>
+        <div class="santaSlot">
+          <div class="santaSlotTitle">Работа эльфа</div>
+          <div class="santaItemWrap santaFlash" id="santaElfItem"></div>
+          <div style="font-size:12px;font-weight:800;color:#2b2140" id="santaElfName"></div>
+        </div>
+      </div>
+
+      <div style="font-size:13px;font-weight:800;color:#9b5de5" id="santaStatus">Проверок: 0 • Верно: 0</div>
+      <div style="font-size:12px;color:#2b2140;min-height:20px;font-weight:700;margin-top:4px" id="santaMsg"></div>
+    </div>
+
+    <div class="santaBtns">
+      <button class="santaBtn ok" id="santaOkBtn">✓ Правильно</button>
+      <button class="santaBtn no" id="santaNoBtn">✗ Неправильно</button>
+    </div>
+    <button class="pillBtn" id="exitSantaBtn" style="padding:9px 18px;font-size:13px">← Вернуться в домик</button>
+  </div>
+
+  <!-- Modes Modal -->
+  <div class="modalBg" id="modesModal">
+    <div class="modalCard">
+      <div class="wHead"><h3>Выбор режима</h3><button class="pillBtn" id="closeModes">Закрыть</button></div>
+      <button class="modeBanner" id="pickTreeMode">
+        <div class="modeIcon">🎄</div>
+        <div><div style="font-weight:800;font-size:14px">Ёлочная вечеринка</div>
+        <div style="font-size:12px;color:#2b2140">Наряжай ёлку и ищи шарики</div></div>
+      </button>
+      <button class="modeBanner gift" id="pickGiftMode">
+        <div class="modeIcon">🎁</div>
+        <div><div style="font-weight:800;font-size:14px;color:#ff9f1c">Разнос подарков</div>
+        <div style="font-size:12px;color:#2b2140">Отнеси подарок в нужный дом</div></div>
+      </button>
+      <button class="modeBanner santa" id="pickSantaMode">
+        <div class="modeIcon">🎅</div>
+        <div><div style="font-weight:800;font-size:14px;color:#ff5d5d">Мастерская Деда Мороза</div>
+        <div style="font-size:12px;color:#2b2140">Проверяй работу эльфов</div></div>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // --- Инициализация ---
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // --- Переменные игры ---
+    let gameState = 'idle'; // idle, workshop
+    let workshopData = { checks: 0, correct: 0 };
+
+    // Элементы UI
+    const santaOverlay = document.getElementById('santaOverlay');
+    const santaSample = document.getElementById('santaSample');
+    const santaElfItem = document.getElementById('santaElfItem');
+    const santaElfName = document.getElementById('santaElfName');
+    const santaStatus = document.getElementById('santaStatus');
+    const santaMsg = document.getElementById('santaMsg');
+    const santaOkBtn = document.getElementById('santaOkBtn');
+    const santaNoBtn = document.getElementById('santaNoBtn');
+
+    const modesBtn = document.getElementById('modesBtn');
+    const restartBtn = document.getElementById('restartBtn');
+
+    const RIBBONS = ['#ff5d5d', '#ffd23f', '#4cc9f0', '#00c2a8', '#9b5de5', '#ff9f1c'];
+    const PATTERNS = ['plain', 'sparkle', 'icing', 'star'];
+    const PAT_ICON = { plain: '', sparkle: '✦', icing: '≈', star: '★' };
+    const ELF_NAMES = ['Пенёк', 'Иголочка', 'Снежинка', 'Тыковка', 'Карамелька'];
+
+    // --- Монеты (сохраняются) ---
+    let coins = Number(localStorage.getItem('cozy_coins') || 0);
+    function addCoins(n) {
+      coins += n;
+      localStorage.setItem('cozy_coins', coins);
+      document.getElementById('coinTop').textContent = coins;
+    }
+    document.getElementById('coinTop').textContent = coins;
+
+    // --- Отрисовка предмета ---
+    function itemHTML(it) {
+      if (it.type === 'gift') {
+        return '<div style="width:80px;height:72px;background:' + it.color + ';border:3px solid #2b2140;border-radius:10px;position:relative;box-sizing:border-box">' +
+          '<div style="position:absolute;left:50%;top:0;bottom:0;width:12px;transform:translateX(-50%);background:' + it.ribbon + '"></div>' +
+          '<div style="position:absolute;top:50%;left:0;right:0;height:12px;transform:translateY(-50%);background:' + it.ribbon + '"></div>' +
+          '<div style="position:absolute;top:-13px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:14px solid ' + it.ribbon + '"></div>' +
+        '</div>';
+      }
+      return '<div style="width:78px;height:78px;border-radius:50%;background:' + it.color + ';border:3px solid #2b2140;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff;text-shadow:0 1px 2px rgba(43,33,64,.4)">' + (PAT_ICON[it.pattern] || '') + '</div>';
+    }
+
+    function pickNot(arr, v) { let r; do { r = arr[Math.floor(Math.random() * arr.length)]; } while (r === v); return r; }
+
+    // --- Раунд мастерской ---
+    let cur = null, curMutated = false, locked = false;
+
+    function newRound() {
+      const base = {
+        type: Math.random() < 0.5 ? 'gift' : 'ball',
+        color: RIBBONS[Math.floor(Math.random() * RIBBONS.length)],
+        ribbon: RIBBONS[Math.floor(Math.random() * RIBBONS.length)],
+        pattern: PATTERNS[Math.floor(Math.random() * PATTERNS.length)]
+      };
+      cur = { sample: base, elf: Object.assign({}, base) };
+      curMutated = Math.random() < 0.5;
+      if (curMutated) {
+        const r = Math.random();
+        if (r < 0.6) cur.elf.color = pickNot(RIBBONS, base.color);
+        else if (base.type === 'gift') cur.elf.ribbon = pickNot(RIBBONS, base.ribbon);
+        else cur.elf.pattern = pickNot(PATTERNS, base.pattern);
+      }
+      santaSample.innerHTML = itemHTML(cur.sample);
+      santaElfItem.innerHTML = itemHTML(cur.elf);
+      santaElfName.textContent = 'Эльф ' + ELF_NAMES[Math.floor(Math.random() * ELF_NAMES.length)];
+      santaMsg.textContent = '';
+    }
+
+    function updateStatus() {
+      santaStatus.textContent = 'Проверок: ' + workshopData.checks + ' • Верно: ' + workshopData.correct;
+    }
+
+    function answer(saidOk) {
+      if (locked) return;
+      locked = true;
+      const correct = saidOk === !curMutated;
+      santaElfItem.classList.add(correct ? 'good' : 'bad');
+      workshopData.checks++;
+      if (correct) {
+        workshopData.correct++;
+        addCoins(1);
+        santaMsg.textContent = curMutated ? 'Ты нашёл ошибку эльфа! +1 $' : 'Эльф справился! +1 $';
+        santaMsg.style.color = '#00c2a8';
+      } else {
+        santaMsg.textContent = curMutated ? 'Эльф ошибся, а ты его похвалил. Монеты нет.' : 'Работа была правильная. Монеты нет.';
+        santaMsg.style.color = '#ff5d5d';
+      }
+      updateStatus();
+      setTimeout(() => {
+        santaElfItem.classList.remove('good', 'bad');
+        locked = false;
+        newRound();
+      }, 1100);
+    }
+
+    santaOkBtn.onclick = () => answer(true);
+    santaNoBtn.onclick = () => answer(false);
+    document.getElementById('exitSantaBtn').onclick = () => { santaOverlay.style.display = 'none'; gameState = 'idle'; };
+
+    // --- Модалка режимов ---
+    const modesModal = document.getElementById('modesModal');
+    modesBtn.onclick = () => modesModal.style.display = 'flex';
+    document.getElementById('closeModes').onclick = () => modesModal.style.display = 'none';
+    document.getElementById('pickSantaMode').onclick = () => {
+      modesModal.style.display = 'none';
+      santaOverlay.style.display = 'flex';
+      gameState = 'workshop';
+      updateStatus();
+      newRound();
+    };
+    document.getElementById('pickTreeMode').onclick = () => {
+      modesModal.style.display = 'none';
+      showBanner('🎄 Ёлочная вечеринка — в этой версии работает мастерская 🎅');
+    };
+    document.getElementById('pickGiftMode').onclick = () => {
+      modesModal.style.display = 'none';
+      showBanner('🎁 Разнос подарков — в этой версии работает мастерская 🎅');
+    };
+
+    function showBanner(text) {
+      const b = document.getElementById('announceBanner');
+      b.textContent = text;
+      b.style.display = 'block';
+      setTimeout(() => { b.style.display = 'none'; }, 3500);
+    }
+
+    document.getElementById('tpBtn').onclick = () => showBanner('🚀 Телепорт появится в полной версии');
+    document.getElementById('chatToggleBtn').onclick = () => showBanner('💬 Чат появится в полной версии');
+    document.getElementById('restartBtn').onclick = () => { workshopData = { checks: 0, correct: 0 }; updateStatus(); showBanner('↻ Статистика сброшена'); };
+
+    // --- Фон на канвасе: уютная комната ---
+    let t = 0;
+    function draw() {
+      const w = canvas.width, h = canvas.height;
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#ffe8d6');
+      sky.addColorStop(1, '#fff1e6');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
+      // пол
+      ctx.fillStyle = '#ff8fc7';
+      ctx.fillRect(0, h - 60, w, 60);
+
+      // ёлка
+      const cx = w / 2, base = h - 70;
+      ctx.fillStyle = '#8a5a3a';
+      ctx.fillRect(cx - 12, base - 20, 24, 24);
+      const layers = [
+        { top: base - 220, hw: 55 }, { top: base - 160, hw: 80 }, { top: base - 100, hw: 105 }
+      ];
+      layers.forEach(l => {
+        ctx.fillStyle = '#00c2a8';
+        ctx.strokeStyle = '#2b2140';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(cx, l.top);
+        ctx.lineTo(cx - l.hw, base - 30);
+        ctx.lineTo(cx + l.hw, base - 30);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // шары с миганием
+      const ballCols = ['#ff5d5d', '#ffd23f', '#9b5de5', '#4cc9f0'];
+      for (let i = 0; i < 8; i++) {
+        const lvl = layers[Math.floor(i / 3)];
+        const bx = cx - lvl.hw + 18 + (i % 3) * lvl.hw;
+        const by = base - 60 - Math.floor(i / 3) * 58 + Math.sin(t + i) * 3;
+        ctx.save();
+        ctx.shadowColor = ballCols[i % 4];
+        ctx.shadowBlur = 8 + 6 * Math.sin(t * 2 + i);
+        ctx.fillStyle = ballCols[i % 4];
+        ctx.beginPath();
+        ctx.arc(bx, by, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // звезда
+      const sp = 0.7 + 0.3 * Math.sin(t * 2);
+      ctx.save();
+      ctx.shadowColor = '#ffd23f';
+      ctx.shadowBlur = 16 * sp;
+      ctx.fillStyle = '#ffd23f';
+      ctx.font = '28px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('★', cx, base - 236);
+      ctx.restore();
+
+      t += 0.02;
+      requestAnimationFrame(draw);
+    }
+
+    // --- Старт ---
+    newRound();
+    updateStatus();
+    draw();
+  </script>
+</body>
+</html>
