@@ -648,7 +648,7 @@ function drawGiftBox(x,y){
   ctx.fillRect(x-9,y-2,18,4);ctx.strokeRect(x-9,y-2,18,4);
 }
 // === РЕЖИМ «НОВОГОДНЕЕ КАФЕ» ===
-let cafeMode=false,cafeTray=[],cafeDish=null,cafeMix=null,cafeSpawn=0,cafeNPCs=[];
+let cafeMode=false,cafeTray=[],cafeDish=null,cafeMix=null,cafeSpawn=0,cafeNPCs=[],dishPop=null;
 const BOWL_X=1005,TRASH_X=45;
 const STATIONS=[
   {x:160,ing:'choco',icon:'🍫',label:'Шоколад'},
@@ -671,7 +671,7 @@ const CAFE_ST_COL=['#ffd23f','#4cc9f0','#ff8fc7','#9b5de5','#ff9f1c'];
 const CAFE_NICKS=['Мишка','Зайка','Лисёнок','Пингвинчик','Совёнок','Ёжик'];
 function ingIcon(id){return (ING.find(x=>x.id===id)||{}).icon||'?';}
 function openCafeMode(){
-  cafeMode=true;cafeTray=[];cafeDish=null;cafeMix=null;cafeNPCs=[];
+  cafeMode=true;cafeTray=[];cafeDish=null;cafeMix=null;cafeNPCs=[];dishPop=null;
   carried=null;hanging=null;pickupAnim=null;
   p1.x=550;p1.floor=1;syncMove(true);
   document.getElementById('exitCafeBtn').style.display='inline-block';
@@ -687,7 +687,7 @@ function openCafeMode(){
 }
 function closeCafeMode(){
   if(!cafeMode)return;
-  cafeMode=false;cafeTray=[];cafeDish=null;cafeMix=null;cafeNPCs=[];
+  cafeMode=false;cafeTray=[];cafeDish=null;cafeMix=null;cafeNPCs=[];dishPop=null;
   document.getElementById('exitCafeBtn').style.display='none';
   document.getElementById('recipesBtn').style.display='none';
   document.getElementById('recipesModal').style.display='none';
@@ -718,10 +718,10 @@ function cafeInteract(){
     const n=cafeNPCs.find(n=>n.state==='wait'&&Math.abs(n.x-p1.x)<75);
     if(n){
       if(n.order.id===cafeDish.id){
-        coins+=3;saveProgress();cafeDish=null;
+        coins+=3;saveProgress();cafeDish=null;dishPop=null;
         n.state='out';n.dir=-1;
         sparkles.push({x:n.x,y:FLOOR1_Y-70,until:Date.now()+700});
-        logChat('Гость: Спасибо! Просто объедение! +3 $');
+        logChat('Гость: Какое чудо! Спасибо! +3 $');
         updateStats();
       }else{
         logChat('Гость: Это не мой заказ... Мне нужно: '+n.order.icon+' '+n.order.name);
@@ -755,8 +755,9 @@ function finishMix(){
   cafeTray=[];cafeMix=null;
   if(r){
     cafeDish=r;
-    logChat('Система: Готово — '+r.icon+' '+r.name+'! Отнеси гостю у столика.');
-    sparkles.push({x:p1.x,y:FLOOR1_Y-100,until:Date.now()+700});
+    dishPop={t:0,icon:r.icon,name:r.name};
+    logChat('Система: Готово — '+r.icon+' '+r.name+'! Блюдо появилось над головой, отнеси его гостю.');
+    sparkles.push({x:p1.x,y:FLOOR1_Y-110,until:Date.now()+700});
   }else{
     logChat('Система: Рецепт не совпал... Поднос пуст. Глянь, что просит гость!');
   }
@@ -810,6 +811,13 @@ function drawOrderBubble(n){
   const k=Math.max(0,Math.min(1,left/45000));
   ctx.fillStyle=k>0.4?'#00c2a8':(k>0.2?'#ffd23f':'#ff5d5d');
   ctx.fillRect(n.x-22+sh,fy-110,Math.max(2,44*k),3);
+  if(cafeDish&&cafeDish.id===n.order.id){
+    const pulse=0.55+0.45*Math.sin(Date.now()*0.008);
+    ctx.strokeStyle='rgba(0,194,168,'+pulse+')';ctx.lineWidth=4;
+    ctx.beginPath();ctx.ellipse(n.x,fy-22,28,40,0,0,TAU);ctx.stroke();
+    ctx.fillStyle='#00c2a8';ctx.font='800 13px system-ui';
+    ctx.fillText('✓ сюда!',n.x,fy-156+sh);
+  }
 }
 // === ТЕЛЕПОРТ И ЗИМНИЙ ДВОР ===
 let yardMode=false,snowflakes=[];
@@ -872,6 +880,7 @@ function loop(){
   if(pickupAnim){pickupAnim.t+=0.07;if(pickupAnim.t>=1)pickupAnim=null;}
   if(hanging){hanging.t+=0.05;if(hanging.t>=1)finishHang();}
   if(cafeMix){cafeMix.t+=0.017;if(cafeMix.t>=cafeMix.dur)finishMix();}
+  if(dishPop){dishPop.t+=0.05;if(dishPop.t>=1)dishPop=null;}
   if(cafeMode){
     const active=cafeNPCs.filter(n=>n.state!=='out');
     if(active.length<2){cafeSpawn--;if(cafeSpawn<=0){spawnCafeNPC();cafeSpawn=600;}}
@@ -912,7 +921,28 @@ function loop(){
   const pEm=p1.emote&&Date.now()<p1.emote.until?p1.emote:null;
   drawChar(p1.x,fy,equipped,myNick,isDev,p1.say,p1.sayUntil,walkPhase,pEm,pAct);
   if(cafeMode){
-    if(cafeDish){ctx.font='22px sans-serif';ctx.textAlign='center';ctx.fillText(cafeDish.icon,p1.x+p1.dir*20,fy-34);}
+    if(cafeDish){
+      const bob=Math.sin(Date.now()*0.006)*3;
+      const scale=dishPop?0.4+0.6*Math.min(1,dishPop.t):1;
+      const dy=fy-96+bob;
+      const g=ctx.createRadialGradient(p1.x,dy,2,p1.x,dy,30);
+      g.addColorStop(0,'rgba(255,210,63,.55)');g.addColorStop(1,'rgba(255,210,63,0)');
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(p1.x,dy,30,0,TAU);ctx.fill();
+      ctx.save();ctx.translate(p1.x,dy);ctx.scale(scale,scale);
+      ctx.font='28px sans-serif';ctx.textAlign='center';
+      ctx.fillText(cafeDish.icon,0,8);
+      ctx.restore();
+      if(dishPop){
+        ctx.fillStyle='#00c2a8';ctx.font='800 10px system-ui';
+        ctx.fillText(cafeDish.name+'! Отнеси гостю!',p1.x,dy-24);
+      }
+      const tgt=cafeNPCs.find(n=>n.state==='wait');
+      if(tgt){
+        const dirTo=tgt.x>p1.x?1:-1;
+        ctx.fillStyle='#ff5d8f';ctx.font='800 15px sans-serif';
+        ctx.fillText(dirTo>0?'»':'«',p1.x+dirTo*32,dy);
+      }
+    }
     else if(cafeTray.length){ctx.font='15px sans-serif';ctx.textAlign='center';ctx.fillText(cafeTray.map(ingIcon).join(''),p1.x,fy-72);}
   }else{
     if(giftCarry)drawGiftBox(p1.x+p1.dir*20,fy-30);
@@ -926,4 +956,3 @@ initLevel();loop();
 </script>
 </body>
 </html>
-
